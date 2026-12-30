@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {example,step,total,head,area,balance} from './dist/sim.js';
+import {example,step,total,head,area,balance} from './sim.js';
 const node=(id,x,bed,depth,width=10,length=10)=>({id,x,z:0,bed,width,length,bank:100,volume:depth*width*length,spill:0});
 const make=(nodes,edges)=>{const s={nodes,edges,time:0,inputRate:0,outputRate:0,inflow:0,outflow:0,overflow:0};s.initial=total(s);return s;};
 const edge=(a,b,more={})=>({id:a+b,a,b,type:'channel',width:5,gate:false,opening:2,flow:0,...more});

@@ -103,7 +103,7 @@ function renderInspector(){
   for(const [id,key] of [['node-width','width'],['node-length','length'],['node-bed','bed'],['node-bank','bank']])$('#'+id).addEventListener('change',ev=>{const value=Number(ev.target.value);const candidate={...n,[key]:value};if(!ev.target.checkValidity()||!validateNode(candidate)||Math.abs(n.x)+candidate.width/2>99||Math.abs(n.z)+candidate.length/2>99){toast('ขนาดหรือระดับอยู่นอกขอบเขตที่กำหนด');renderInspector();return;}Object.assign(n,candidate);if(n.volume>area(n)*n.bank){toast('ปรับแล้วน้ำสูงกว่าตลิ่ง กดเริ่มเพื่อดูน้ำล้น');}geometryChanged();});
   $('#node-depth').onchange=ev=>{if(!ev.target.checkValidity()||!Number.isFinite(+ev.target.value)){renderInspector();return;}n.volume=area(n)*Number(ev.target.value);geometryChanged();};
   if(n.source)$('#node-inflow').onchange=ev=>{if(ev.target.checkValidity()&&Number.isFinite(+ev.target.value)){state.inputRate=+ev.target.value;syncInputs();}else renderInspector();};
-  if(n.sink)$('#outlet-rate').onchange=ev=>{if(ev.target.checkValidity()&&Number.isFinite(+ev.target.value))state.outputRate=+ev.target.value;else renderInspector();};
+  if(n.sink)$('#outlet-rate').onchange=ev=>{if(ev.target.checkValidity()&&Number.isFinite(+ev.target.value)){state.outputRate=+ev.target.value;autosave();}else renderInspector();};
   $('#set-source').onclick=()=>{const enable=!n.source;state.nodes.forEach(o=>o.source=false);n.source=enable;if(enable)n.sink=false;geometryChanged();};
   $('#set-sink').onclick=()=>{const enable=!n.sink;state.nodes.forEach(o=>o.sink=false);n.sink=enable;if(enable)n.source=false;geometryChanged();};
  }else if(e){
@@ -117,7 +117,7 @@ function renderInspector(){
  updateLive();
 }
 function flowText(e){if(!running)return 'เริ่มจำลองเพื่อดูทิศทางและอัตราการไหล';if(Math.abs(e.flow)<.001)return e.gate&&e.opening===0?'ประตูปิดสนิท · ไม่มีน้ำไหลผ่าน':'ไม่มีการไหลในขณะนี้';return `${esc(findNode(e.flow>0?e.a:e.b).name)} → ${esc(findNode(e.flow>0?e.b:e.a).name)}`;}
-function setOpening(e,v){if(!e.gate||!Number.isFinite(v)||v<0||v>openingLimit(e))throw Error('ช่องเปิดอยู่นอกขอบเขต');e.opening=v;if(selected?.id===e.id){$('#opening-value')&&($('#opening-value').textContent=fmt(v));$('#gate-opening')&&($('#gate-opening').value=v);}if(!running&&state.time===0)snapshot=structuredClone(state);updateVisuals(state.time);}
+function setOpening(e,v){if(!e.gate||!Number.isFinite(v)||v<0||v>openingLimit(e))throw Error('ช่องเปิดอยู่นอกขอบเขต');e.opening=v;if(selected?.id===e.id){$('#opening-value')&&($('#opening-value').textContent=fmt(v));$('#gate-opening')&&($('#gate-opening').value=v);}if(!running&&state.time===0)snapshot=structuredClone(state);updateVisuals(state.time);if(!running)autosave();}
 function updateLive(){
  $('#total-water').textContent=fmt(total(state),0);$('#total-in').textContent=fmt(state.inflow,0);$('#total-out').textContent=fmt(state.outflow,0);$('#total-overflow').textContent=fmt(state.overflow,1);$('#total-overflow').classList.toggle('warning',state.overflow>.01);$('#balance-note').textContent=Math.abs(balance(state))<.001?'ปริมาณน้ำสมดุล':'กำลังตรวจสอบสมดุลน้ำ';
  const sec=Math.floor(state.time);$('#sim-time').textContent=`${Math.floor(sec/60).toString().padStart(2,'0')}:${(sec%60).toString().padStart(2,'0')}`;
@@ -127,7 +127,7 @@ function updateLive(){
 }
 function toast(message){clearTimeout(toastTimer);$('#toast').textContent=message;$('#toast').classList.add('show');toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),3000);}
 function select(s){selected=s;renderInspector();updateVisuals(state.time);}
-function geometryChanged(){rebase(state);snapshot=structuredClone(state);rebuild();}
+function geometryChanged(){rebase(state);snapshot=structuredClone(state);rebuild();autosave();}
 function requirePaused(){if(running){toast('หยุดจำลองก่อนแก้โครงสร้างทางน้ำ');return false;}return true;}
 function deleteSelected(){if(!requirePaused()||!selected)return;if(selected.kind==='node'){state.nodes=state.nodes.filter(n=>n.id!==selected.id);state.edges=state.edges.filter(e=>e.a!==selected.id&&e.b!==selected.id);}else state.edges=state.edges.filter(e=>e.id!==selected.id);selected=null;geometryChanged();toast('ลบชิ้นส่วนแล้ว');}
 function setMode(value){mode=value;connectionStart=null;$$('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===mode));$('#orbit-btn').classList.toggle('on',mode==='orbit');controls.mouseButtons.LEFT=mode==='orbit'?THREE.MOUSE.ROTATE:null;controls.touches.ONE=mode==='orbit'?THREE.TOUCH.ROTATE:null;$('#mode-hint').textContent=({select:'เลือกชิ้นส่วนเพื่อดูระดับน้ำ · ลากเพื่อย้าย',orbit:'ลากเพื่อหมุนกล้อง · ล้อเมาส์หรือสองนิ้วเพื่อซูม',river:'คลิกแผนที่เพื่อวางแม่น้ำ',canal:'คลิกแผนที่เพื่อวางคลอง',pond:'คลิกแผนที่เพื่อวางบึง',channel:'เลือกแหล่งน้ำต้นทาง แล้วเลือกปลายทาง',pipe:'เลือกแหล่งน้ำ 2 จุดเพื่อเชื่อมท่อ',gate:'คลิกทางเชื่อมเพื่อติดตั้งประตูระบายน้ำ',dam:'คลิกคลองเพื่อสร้างเขื่อนกักเก็บน้ำ'})[mode];renderer.domElement.style.cursor=mode==='orbit'?'grab':mode==='select'?'default':'crosshair';}
@@ -154,19 +154,67 @@ renderer.domElement.addEventListener('pointercancel',()=>{if(dragNode&&originalP
 renderer.domElement.addEventListener('contextmenu',ev=>ev.preventDefault());
 $$('[data-tool]').forEach(btn=>{btn.onclick=()=>setMode(btn.dataset.tool);btn.ondragstart=ev=>{ev.dataTransfer.setData('text/plain',btn.dataset.tool);ev.dataTransfer.effectAllowed='copy';};});
 viewport.addEventListener('dragover',ev=>{ev.preventDefault();ev.dataTransfer.dropEffect='copy';});viewport.addEventListener('drop',ev=>{ev.preventDefault();const type=ev.dataTransfer.getData('text/plain');if(['river','canal','pond'].includes(type))addNode(type,ground(ev));if(type==='gate'||type==='dam'){setMode(type);placeGate(pick(ev));}});
-function setRunning(value){if(value&&state.nodes.length===0){toast('วางแหล่งน้ำก่อนเริ่มจำลอง');return;}if(value&&!running&&state.time===0)snapshot=structuredClone(state);running=value;accumulator=0;$('#play-btn').innerHTML=running?'<span class="play-glyph" aria-hidden="true"></span> หยุดชั่วคราว':'<span class="play-glyph" aria-hidden="true"></span> เริ่มจำลอง';$('#play-btn').classList.toggle('running',running);$('#state-badge').textContent=running?'กำลังจำลอง':'หยุดชั่วคราว';$('#state-badge').classList.toggle('running',running);renderInspector();}
-$('#play-btn').onclick=()=>setRunning(!running);$('#speed').onchange=ev=>speed=+ev.target.value;$('#reset-btn').onclick=()=>{setRunning(false);state=structuredClone(snapshot);syncInputs();rebuild();toast('คืนค่าก่อนเริ่มจำลองแล้ว');};
-$('#inflow').oninput=ev=>{state.inputRate=+ev.target.value;$('#inflow-value').textContent=fmt(state.inputRate,1);if($('#node-inflow'))$('#node-inflow').value=state.inputRate;};
+function setRunning(value){if(value&&state.nodes.length===0){toast('วางแหล่งน้ำก่อนเริ่มจำลอง');return;}if(value&&!running&&state.time===0)snapshot=structuredClone(state);running=value;accumulator=0;$('#play-btn').innerHTML=running?'<span class="play-glyph" aria-hidden="true"></span> หยุดชั่วคราว':'<span class="play-glyph" aria-hidden="true"></span> เริ่มจำลอง';$('#play-btn').classList.toggle('running',running);$('#state-badge').textContent=running?'กำลังจำลอง':'หยุดชั่วคราว';$('#state-badge').classList.toggle('running',running);renderInspector();if(!running)autosave();}
+$('#play-btn').onclick=()=>setRunning(!running);$('#speed').onchange=ev=>speed=+ev.target.value;$('#reset-btn').onclick=()=>{setRunning(false);state=structuredClone(snapshot);syncInputs();rebuild();autosave();toast('คืนค่าก่อนเริ่มจำลองแล้ว');};
+$('#inflow').oninput=ev=>{state.inputRate=+ev.target.value;$('#inflow-value').textContent=fmt(state.inputRate,1);if($('#node-inflow'))$('#node-inflow').value=state.inputRate;};$('#inflow').onchange=autosave;
 function syncInputs(){$('#inflow').value=state.inputRate;$('#inflow-value').textContent=fmt(state.inputRate,1);}
+function projectPayload(){return {format:'waterlab-project',version:1,savedAt:new Date().toISOString(),state:structuredClone(state)};}
+function validateProject(payload){
+ if(!payload||payload.format!=='waterlab-project'||payload.version!==1||!payload.state)throw Error('รูปแบบไฟล์ไม่รองรับ');
+ const s=payload.state;
+ if(!Array.isArray(s.nodes)||!Array.isArray(s.edges)||s.nodes.length>35||s.edges.length>100)throw Error('จำนวนแหล่งน้ำหรือทางเชื่อมเกินขอบเขต');
+ const ids=new Set();
+ for(const n of s.nodes){
+  if(!n||typeof n.id!=='string'||ids.has(n.id)||!['river','canal','pond'].includes(n.type))throw Error('ข้อมูลแหล่งน้ำไม่ถูกต้อง');
+  ids.add(n.id);
+  if(!validateNode(n)||!Number.isFinite(n.x)||!Number.isFinite(n.z)||Math.abs(n.x)>100||Math.abs(n.z)>100||!Number.isFinite(n.volume)||n.volume<0||n.volume>area(n)*n.bank+1e-6||!Number.isFinite(n.spill)||n.spill<0)throw Error('ขนาด ระดับ หรือน้ำในแหล่งน้ำไม่ถูกต้อง');
+  if(typeof n.name!=='string'||n.name.length>80)throw Error('ชื่อแหล่งน้ำไม่ถูกต้อง');
+ }
+ if(s.nodes.filter(n=>n.source).length>1||s.nodes.filter(n=>n.sink).length>1||s.nodes.some(n=>n.source&&n.sink))throw Error('กำหนดจุดน้ำเข้า/ออกซ้ำกัน');
+ const edgeIds=new Set(),pairs=new Set();
+ for(const e of s.edges){
+  if(!e||typeof e.id!=='string'||edgeIds.has(e.id)||!ids.has(e.a)||!ids.has(e.b)||e.a===e.b||!['channel','pipe'].includes(e.type))throw Error('ข้อมูลทางเชื่อมไม่ถูกต้อง');
+  edgeIds.add(e.id);const pair=[e.a,e.b].sort().join('|');if(pairs.has(pair))throw Error('พบทางเชื่อมซ้ำ');pairs.add(pair);
+  if(!Number.isFinite(e.width)||e.width<(e.type==='pipe'?.3:1)||e.width>(e.type==='pipe'?5:15)||!Number.isFinite(e.opening)||e.opening<0||e.opening>4||typeof e.gate!=='boolean')throw Error('ขนาดหรือช่องเปิดทางเชื่อมไม่ถูกต้อง');
+  if(e.type==='pipe'&&e.opening>e.width)throw Error('ช่องเปิดท่อเกินเส้นผ่านศูนย์กลาง');
+  if(e.dam){const base=Math.max(s.nodes.find(n=>n.id===e.a).bed,s.nodes.find(n=>n.id===e.b).bed);if(!Number.isFinite(e.crest)||e.type!=='channel'||e.crest<base+.25||e.opening>e.crest-base)throw Error('ข้อมูลเขื่อนไม่ถูกต้อง');}
+ }
+ for(const k of ['time','inputRate','outputRate','inflow','outflow','overflow','initial'])if(!Number.isFinite(s[k])||s[k]<0)throw Error('ค่าการจำลองไม่ถูกต้อง: '+k);
+ if(s.inputRate>30||s.outputRate>30)throw Error('อัตราน้ำเกินขอบเขต');
+ return structuredClone(s);
+}
+function setSaveStatus(message){const el=$('#save-status');if(el)el.textContent=message;}
+function autosave(){
+ try{localStorage.setItem('waterlab-autosave-v1',JSON.stringify(projectPayload()));setSaveStatus('บันทึกอัตโนมัติแล้ว');}
+ catch(err){setSaveStatus('บันทึกอัตโนมัติไม่ได้ · ใช้ปุ่มบันทึกไฟล์');}
+}
+function restoreAutosave(){
+ try{const raw=localStorage.getItem('waterlab-autosave-v1');if(!raw)return false;const restored=validateProject(JSON.parse(raw));state=restored;snapshot=structuredClone(state);nextId=Math.max(10,...[...state.nodes,...state.edges].map(o=>Number(String(o.id).slice(1))+1).filter(Number.isFinite));selected=state.nodes.length?{kind:'node',id:state.nodes[0].id}:null;syncInputs();setSaveStatus('กู้คืนงานล่าสุดจากอุปกรณ์นี้');return true;}
+ catch(err){console.warn('Waterlab autosave restore skipped:',err);setSaveStatus('ไม่พบข้อมูลสำรองที่ใช้ได้');return false;}
+}
+function exportProject(){
+ const blob=new Blob([JSON.stringify(projectPayload(),null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`waterlab-project-${new Date().toISOString().slice(0,10)}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);setSaveStatus('ส่งออกไฟล์โปรเจกต์แล้ว');toast('บันทึกไฟล์โปรเจกต์แล้ว');
+}
+function importProject(file){
+ if(!file)return;const reader=new FileReader();
+ reader.onload=()=>{try{const restored=validateProject(JSON.parse(String(reader.result)));setRunning(false);state=restored;snapshot=structuredClone(state);nextId=Math.max(10,...[...state.nodes,...state.edges].map(o=>Number(String(o.id).slice(1))+1).filter(Number.isFinite));selected=state.nodes.length?{kind:'node',id:state.nodes[0].id}:null;connectionStart=null;syncInputs();setMode('select');rebuild();autosave();toast('เปิดโปรเจกต์เรียบร้อย');}
+ catch(err){toast(err.message||'เปิดไฟล์ไม่สำเร็จ');}}
+ reader.onerror=()=>toast('อ่านไฟล์ไม่สำเร็จ');reader.readAsText(file);
+}
+$('#save-project-btn').onclick=exportProject;
+$('#load-project-btn').onclick=()=>$('#project-file').click();
+$('#project-file').onchange=ev=>{importProject(ev.target.files?.[0]);ev.target.value='';};
+
 let confirmAction=null;function confirmActionDialog(title,text,action){$('#confirm-title').textContent=title;$('#confirm-text').textContent=text;confirmAction=action;$('#confirm-dialog').showModal();}
 $('#confirm-cancel').onclick=()=>$('#confirm-dialog').close();$('#confirm-ok').onclick=()=>{$('#confirm-dialog').close();confirmAction?.();};
-$('#example-btn').onclick=()=>confirmActionDialog('โหลดฉากตัวอย่าง?','การจัดวางและผลทดลองปัจจุบันจะถูกแทนที่ด้วยฉากเริ่มต้น',()=>{setRunning(false);state=example();snapshot=structuredClone(state);selected={kind:'node',id:'n3'};setMode('select');syncInputs();rebuild();});
-$('#clear-btn').onclick=()=>confirmActionDialog('เริ่มพื้นที่ว่าง?','ลบแหล่งน้ำและทางเชื่อมทั้งหมด เพื่อเริ่มออกแบบใหม่',()=>{setRunning(false);state={nodes:[],edges:[],time:0,inputRate:4,outputRate:3,inflow:0,outflow:0,overflow:0,initial:0};snapshot=structuredClone(state);selected=null;setMode('river');syncInputs();rebuild();});
+$('#example-btn').onclick=()=>confirmActionDialog('โหลดฉากตัวอย่าง?','การจัดวางและผลทดลองปัจจุบันจะถูกแทนที่ด้วยฉากเริ่มต้น',()=>{setRunning(false);state=example();snapshot=structuredClone(state);selected={kind:'node',id:'n3'};setMode('select');syncInputs();rebuild();autosave();});
+$('#clear-btn').onclick=()=>confirmActionDialog('เริ่มพื้นที่ว่าง?','ลบแหล่งน้ำและทางเชื่อมทั้งหมด เพื่อเริ่มออกแบบใหม่',()=>{setRunning(false);state={nodes:[],edges:[],time:0,inputRate:4,outputRate:3,inflow:0,outflow:0,overflow:0,initial:0};snapshot=structuredClone(state);selected=null;setMode('river');syncInputs();rebuild();autosave();});
 $('#help-btn').onclick=()=>$('#help-dialog').showModal();$('#orbit-btn').onclick=()=>setMode(mode==='orbit'?'select':'orbit');$('#top-btn').onclick=()=>{camera.position.set(0,290,.1);controls.target.set(0,0,0);controls.update();updateVisuals(state.time);};$('#home-btn').onclick=()=>fitCamera();$('#grid-btn').onclick=()=>{showGrid=!showGrid;city.grid.visible=showGrid;$('#grid-btn').classList.toggle('on',showGrid);$('#grid-btn').setAttribute('aria-pressed',String(showGrid));};
 $('#labels-btn').onclick=()=>{showLabels=!showLabels;$('#labels-btn').classList.toggle('on',showLabels);$('#labels-btn').setAttribute('aria-pressed',String(showLabels));updateVisuals(state.time);};
 document.addEventListener('keydown',ev=>{if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)||$('dialog[open]'))return;if(ev.key==='Escape')setMode('select');if(ev.key==='1')setMode('select');if(ev.key==='Delete'||ev.key==='Backspace'){ev.preventDefault();deleteSelected();}if(ev.code==='Space'){ev.preventDefault();setRunning(!running);}});
 function fitCamera(){const distance=370/Math.min(1,host.clientWidth/host.clientHeight);camera.position.set(180,175,235).normalize().multiplyScalar(distance);controls.target.set(0,0,0);controls.update();updateVisuals(state.time);}
-function resize(){const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}new ResizeObserver(resize).observe(host);resize();fitCamera();rebuild();setMode('select');
+function resize(){const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}new ResizeObserver(resize).observe(host);resize();fitCamera();restoreAutosave();rebuild();setMode('select');
 let previous=performance.now(),lastUi=0;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function frame(now){requestAnimationFrame(frame);const elapsed=Math.min(.1,(now-previous)/1000);previous=now;controls.update();if(running){accumulator+=elapsed*speed;let count=0;while(accumulator>=.05&&count<50){step(state,.05);accumulator-=.05;count++;}}clockUniform.value=reduced?0:now/1800;updateVisuals(reduced?0:state.time);if(now-lastUi>120){updateLive();lastUi=now;}renderer.render(scene,camera);}requestAnimationFrame(frame);
 // Browser agents use the same actions and state as the visible workspace.
@@ -176,5 +224,5 @@ const context=document.modelContext;if(context?.registerTool){
  {name:'set_water_gate_opening',title:'ปรับช่องเปิดประตู',description:'Set an existing gate opening in meters and select it in the inspector.',inputSchema:{type:'object',properties:{edgeId:{type:'string'},openingMeters:{type:'number',minimum:0,maximum:4}},required:['edgeId','openingMeters'],additionalProperties:false},annotations:{readOnlyHint:false,untrustedContentHint:false},execute(input){if(!input||Object.keys(input).some(k=>!['edgeId','openingMeters'].includes(k))||typeof input.edgeId!=='string'||typeof input.openingMeters!=='number')throw Error('Invalid input');const e=findEdge(input.edgeId);if(!e?.gate)throw Error('Gate not found');const max=e.type==='pipe'?e.width:4;if(!Number.isFinite(input.openingMeters)||input.openingMeters<0||input.openingMeters>max)throw Error('Opening outside range');select({kind:'edge',id:e.id});setOpening(e,input.openingMeters);return {edgeId:e.id,openingMeters:e.opening};}},
  {name:'set_water_simulation_running',title:'เริ่มหรือหยุดจำลองน้ำ',description:'Start or pause the existing water simulation.',inputSchema:{type:'object',properties:{running:{type:'boolean'}},required:['running'],additionalProperties:false},annotations:{readOnlyHint:false,untrustedContentHint:false},execute(input){if(!input||typeof input.running!=='boolean'||Object.keys(input).length!==1)throw Error('Expected running boolean');if(input.running&&!state.nodes.length)throw Error('Add water nodes first');setRunning(input.running);return {running};}}
  ];for(const tool of tools){try{Promise.resolve(context.registerTool(tool,{signal:lifecycle.signal})).catch(()=>{});}catch{}}
- window.addEventListener('pagehide',()=>lifecycle.abort(),{once:true});
+ window.addEventListener('pagehide',()=>{autosave();lifecycle.abort();},{once:true});
 }

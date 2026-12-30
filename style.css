@@ -22,3 +22,170 @@
 .dam-icon{color:#839095}.tool[data-tool='dam'] .tool-icon{font-size:24px}.gate-control .label-row label{flex-shrink:1}.terrain-reading{margin-bottom:12px}
 
 .legend-dam{background:#7d898a!important}
+
+/* Project file controls */
+#save-project-btn,#load-project-btn{font-size:20px;font-weight:700;color:#426c70}#save-project-btn:hover,#load-project-btn:hover{background:#edf7f4;border-color:#b9d9d2}#save-status{max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:560px){.header-right{gap:7px}.unit-pill{display:none}#save-project-btn,#load-project-btn{width:32px;height:32px}#save-status{max-width:100%;font-size:12px}}
+
+/* ==========================================================
+   Mobile-first usability pass — v1.2.0
+   Keeps the desktop workspace intact while making touch
+   layouts, controls, and inspector fields practical on phones.
+   ========================================================== */
+@media (max-width: 560px) {
+  html, body { min-height:100%; }
+  body { overflow-x:hidden; -webkit-text-size-adjust:100%; }
+  .app-header {
+    height:60px; min-height:60px; padding:0 10px; gap:8px;
+    position:relative; z-index:5;
+  }
+  .brand { gap:7px; font-size:14px; letter-spacing:1px; }
+  .brand-mark { width:32px; height:32px; border-radius:9px; font-size:31px; }
+  .brand-tag { margin-top:2px; font-size:9px; letter-spacing:1.3px; }
+  .header-right { gap:5px; }
+  .header-right .icon-btn { width:38px; height:38px; min-width:38px; font-size:18px; }
+  #save-project-btn, #load-project-btn { width:38px; height:38px; }
+
+  .workspace {
+    display:flex; flex-direction:column; height:auto; min-height:0;
+    gap:0;
+  }
+  .tool-panel {
+    order:0; display:flex; flex-direction:column; gap:8px;
+    padding:8px 8px 9px; overflow:visible;
+    border-right:0; border-bottom:1px solid var(--line);
+  }
+  .panel-heading { display:none; }
+  .tool-list {
+    display:flex; flex-direction:row; align-items:stretch; gap:5px;
+    overflow-x:auto; overflow-y:hidden; padding:1px 1px 5px;
+    scrollbar-width:thin; -webkit-overflow-scrolling:touch;
+    overscroll-behavior-x:contain;
+  }
+  .tool {
+    flex:0 0 68px; min-width:68px; min-height:64px;
+    display:flex; flex-direction:column; justify-content:center;
+    align-items:center; gap:3px; padding:5px 3px;
+    border-radius:9px; touch-action:pan-x;
+  }
+  .tool-icon { width:28px; height:27px; font-size:24px; }
+  .tool b { font-size:11px; line-height:1.25; white-space:nowrap; }
+  .tool small, .tool kbd, .tool-separator { display:none; }
+
+  /* Bring the inflow control and scene actions back on mobile. */
+  .source-control {
+    display:block; margin:0; padding:7px 5px 4px;
+    border-top:1px solid #edf1f1;
+  }
+  .source-control .label-row { font-size:12px; }
+  .source-control input[type=range] { margin:9px 0 5px; height:8px; }
+  .range-labels { font-size:10px; }
+  .left-bottom {
+    display:flex; align-items:center; gap:7px; margin:0; padding:0;
+  }
+  .left-bottom .small-label { display:none; }
+  .left-bottom .secondary-btn { width:auto; flex:1; min-height:38px; padding:7px 9px; font-size:12px; }
+  .left-bottom .text-btn { margin:0; min-height:38px; padding:7px 10px; white-space:nowrap; }
+
+  .viewport {
+    order:1; width:100%; height: min(58svh, 560px);
+    min-height:390px; max-height:560px; flex:none;
+    touch-action:pan-y; isolation:isolate;
+  }
+  #canvas-host canvas { touch-action:none; }
+  .map-heading { top:12px; left:11px; gap:7px; max-width:calc(100% - 155px); }
+  .map-heading h2 { font-size:14px; }
+  .map-heading div>span { display:block; font-size:10px; line-height:1.35; }
+  .map-index { display:none; }
+  .view-controls {
+    top:9px; right:8px; left:auto; flex-direction:row;
+    gap:4px; max-width:calc(100% - 150px);
+  }
+  .view-controls .icon-btn {
+    width:34px; height:34px; min-width:34px; border-radius:8px;
+    font-size:17px; box-shadow:0 2px 8px #21483d12;
+  }
+  .mode-hint {
+    top:57px; left:11px; max-width:calc(100% - 22px);
+    font-size:10px; line-height:1.4;
+    padding:4px 7px; border-radius:6px;
+    background:#ffffffb8;
+  }
+  .compass { display:none; }
+  .map-legend {
+    left:9px; bottom:78px; gap:8px; padding:6px 8px;
+    font-size:10px; max-width:calc(100% - 18px);
+    flex-wrap:wrap; background:#ffffffdc;
+  }
+  .map-legend span { gap:4px; }
+  .map-legend i { width:6px; height:6px; }
+  .simulation-bar {
+    left:50%; bottom:10px; gap:7px; padding:7px;
+    width:max-content; max-width:calc(100% - 18px);
+    border-radius:11px;
+  }
+  .play-btn { min-height:42px; min-width:112px; padding:9px 11px; font-size:12px; }
+  #speed { width:46px; min-height:38px; font-size:13px; }
+  .sim-time { min-width:38px; font-size:11px; }
+  .simulation-bar .icon-btn { width:38px; height:38px; min-width:38px; }
+  .sim-divider { display:block; height:22px; }
+  .scale-bar { display:none; }
+  #toast { bottom:66px; max-width:calc(100% - 24px); font-size:12px; }
+
+  .inspector {
+    order:2; display:block; width:100%; padding:17px 13px 22px;
+    border:0; border-top:1px solid var(--line); overflow:visible;
+  }
+  .inspector-top { margin-bottom:12px; }
+  .selection-title { margin:15px 0 5px; }
+  .selection-title h2 { font-size:20px; }
+  .selection-type { margin-bottom:13px; }
+  .water-level { padding:14px; }
+  .level-value { font-size:32px; }
+  .level-meta { margin:12px 0 16px; }
+  .field-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 9px; }
+  .field { min-width:0; }
+  .field label { font-size:12px; line-height:1.4; min-height:17px; }
+  .input-wrap { min-height:42px; }
+  .input-wrap input { min-width:0; font-size:16px; padding:9px 7px; }
+  .input-wrap span { font-size:11px; }
+  .gate-control { padding:12px; }
+  .gate-control input[type=range] { min-height:24px; }
+  .gate-presets button { min-height:38px; }
+  .system-stats { margin-top:18px; }
+  .stat-row { min-height:36px; }
+  .datum-note { margin-top:14px; }
+  .statusbar {
+    min-height:32px; height:auto; padding:7px 10px;
+    display:flex; flex-wrap:wrap; gap:4px 12px; font-size:10px;
+  }
+  .statusbar>span:nth-child(2) { display:none; }
+  #save-status { max-width:100%; white-space:normal; line-height:1.4; }
+  .node-label { font-size:10px; padding:3px 5px; }
+  .node-label b { font-size:10px; }
+  dialog { width:calc(100% - 24px); max-width:480px; max-height:85svh; overflow:auto; padding:20px 16px; }
+  dialog h2 { font-size:19px; }
+  dialog li, dialog p { font-size:13px; line-height:1.65; }
+}
+
+@media (max-width: 360px) {
+  .brand { font-size:12px; }
+  .header-right .icon-btn { width:34px; min-width:34px; height:34px; }
+  .tool { flex-basis:61px; min-width:61px; }
+  .map-heading { max-width:calc(100% - 138px); }
+  .view-controls { gap:2px; }
+  .view-controls .icon-btn { width:30px; min-width:30px; height:32px; }
+  .simulation-bar { gap:5px; padding:6px; }
+  .play-btn { min-width:100px; }
+  .sim-time { min-width:34px; }
+}
+
+@media (max-height: 650px) and (max-width: 560px) {
+  .viewport { height:54svh; min-height:330px; }
+}
+
+@media (hover:none) and (pointer:coarse) {
+  button, select, input[type=range] { -webkit-tap-highlight-color:transparent; }
+  .icon-btn, .secondary-btn, .text-btn, .gate-presets button { touch-action:manipulation; }
+  input[type=range] { min-height:28px; }
+}

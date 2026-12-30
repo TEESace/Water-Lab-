@@ -1,7 +1,32 @@
-# Waterlab 3D: เมืองริมน้ำ
+# Waterlab 3D
 
-Thai-language 3D water-design sandbox in a fictional river town. The miniature includes terrain, streets, homes, taller buildings, bridges and an adjustable reservoir dam. One scene unit equals one metre in every axis; elevations use a shared local reference of 0.00 m.
+A browser-based 3D water-system sandbox built with Three.js.
 
-Serve `dist/` with a static web server; Three.js and its OrbitControls are already included in `dist/vendor/`. For example, run `python3 -m http.server 8080 --directory dist` and open `http://localhost:8080`. The JavaScript runtime needs no npm install or build step.
+## Run locally
 
-The hydraulic model treats rivers, canals and ponds as water storage and links as zero-storage transfers. Channels approximate Manning flow. Gates affect outlet capacity; a dam adds two gated outlets and spill over its crest. Water crossing a storage bank is recorded as accumulated overflow. Terrain relief and the town are a visual model: this release does not spread floodwater over streets and buildings. A designed layout stays in the browser only and is not saved across page reloads.
+```bash
+python -m http.server 8080
+```
+
+Open `http://localhost:8080`. The project uses native browser modules and does not require a build step.
+
+## Features
+
+- Create rivers, canals and ponds.
+- Connect water bodies with channels or pipes.
+- Configure gates, dams, water levels and dimensions.
+- Simulate flow, reverse flow, overflow and system water balance.
+- Export and import projects as JSON.
+- Automatically restore the latest project from local browser storage.
+
+## Tests
+
+Requires Node.js 18+:
+
+```bash
+npm test
+```
+
+## Model limitations
+
+This is an educational sandbox, not an engineering design tool. Terrain is synthetic, and overflow is tracked as a volume ledger; overland flood propagation across terrain, roads and buildings is not modeled.
